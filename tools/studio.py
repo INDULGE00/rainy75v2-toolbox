@@ -567,7 +567,8 @@ def set_s1_budget(value):
 def state_payload():
     cfg = read_json(CHAR_FILE, {}) or {}
     manifest = read_json(BUILD_IPS / 'manifest.json', {}) or {}
-    theme_id = resolve_theme_id(manifest.get('theme'), cfg.get('theme'))
+    # 实时预览/“查看 S1 动画”以当前角色配置的主题为准；manifest 可能还是旧编译产物。
+    theme_id = resolve_theme_id(cfg.get('theme'), manifest.get('theme'))
     sprites = []
     for i, rel in enumerate(cfg.get('files', [])):
         path = ROOT / rel
@@ -586,7 +587,7 @@ def state_payload():
         'gifFrames': len(cfg.get('sequence') or []) if cfg.get('sourceGif') else 0,
         'manifest': manifest,
         'gifBytes': gif.stat().st_size if gif.exists() else 0,
-        'gifUrl': f'/api/gif?t={theme_id}',
+        'gifUrl': f'/api/gif?t={theme_id}' + (f'&v={int(gif.stat().st_mtime)}' if gif.exists() else ''),
         'previewUrl': f'/api/preview?t={theme_id}',
         'limits': LIMITS,
         'iconPresets': {k: list(rows) for k, rows in assets.ICON_PRESETS.items()},

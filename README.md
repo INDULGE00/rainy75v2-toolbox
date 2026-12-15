@@ -122,7 +122,7 @@ python toolbox/make_exe.py      # 打包 exe
 
 ## 许可与致谢
 
--上游：[xixiaotiam1219-lab/rainy75v2-tft](https://github.com/xixiaotiam1219-lab/rainy75v2-tft)（MIT）。
+- 上游：[xixiaotiam1219-lab/rainy75v2-tft](https://github.com/xixiaotiam1219-lab/rainy75v2-tft)（MIT）。
 - 动画素材：[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)。
 - `assets/素材.zip` 为角色素材合集，版权归原作者/来源方，不在 MIT 覆盖范围；收到权利人通知后会移除。
 - 本项目自有代码（`firmware/`、`tools/`、`web/`、`studio/`、`toolbox/`）以 MIT 发布，见 [LICENSE](LICENSE)。

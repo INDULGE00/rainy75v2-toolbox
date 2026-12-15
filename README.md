@@ -6,6 +6,21 @@
 
 ---
 
+## 效果展示
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/showcase-1.png" alt="效果展示 1" width="420"></td>
+    <td align="center"><img src="docs/images/showcase-2.png" alt="效果展示 2" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/showcase-3.png" alt="效果展示 3" width="420"></td>
+    <td align="center"><img src="docs/images/showcase-4.png" alt="效果展示 4" width="420"></td>
+  </tr>
+</table>
+
+---
+
 ## 这是什么
 
 一块 320×172 的小屏幕，装在 Rainy75 V2 键盘上。工具箱负责三件事：

@@ -123,14 +123,14 @@ LIMITS = {
 
 PRESETS = {
     '大肥鱼': {'background': '#eaf2fd', 'panel': '#f7fbff', 'shell': '#a9c6ef', 'ink': '#22418c', 'accent': '#3f7fd8'},
+    'KIMI': {'background': '#f4f5fa', 'panel': '#fefefe', 'shell': '#c2bfcf', 'ink': '#78748b', 'accent': '#726a8e'},
+    'GLM': {'background': '#ebeef6', 'panel': '#ffffff', 'shell': '#b0bad0', 'ink': '#3a4673', 'accent': '#5b6ea0'},
     '克劳德': {'background': '#f9eae2', 'panel': '#fcf5f1', 'shell': '#e29b7b', 'ink': '#6d4831', 'accent': '#da7e55'},
-    '樱花粉': {'background': '#fff1f6', 'panel': '#fff8e9', 'shell': '#f0c1d5', 'ink': '#a35479', 'accent': '#d58eae'},
     '薄荷绿': {'background': '#edf8f2', 'panel': '#f8fff6', 'shell': '#b1d8c9', 'ink': '#366c61', 'accent': '#70a998'},
     '墨水灰': {'background': '#e9e9e7', 'panel': '#fafaf7', 'shell': '#b7b9b5', 'ink': '#343b37', 'accent': '#8c948b'},
     '奶油杏': {'background': '#fff6e9', 'panel': '#fffbf2', 'shell': '#efd2a8', 'ink': '#7a4c22', 'accent': '#e0a456'},
     '薰衣草紫': {'background': '#f3f0fd', 'panel': '#fbf8ff', 'shell': '#cbb8ee', 'ink': '#4b3480', 'accent': '#8f6fd6'},
     '抹茶青': {'background': '#eef7ec', 'panel': '#f7fdf3', 'shell': '#b6d8b4', 'ink': '#2f5c3f', 'accent': '#6fae7d'},
-    '蜜桃粉': {'background': '#fff0ed', 'panel': '#fff8f5', 'shell': '#f3c3ba', 'ink': '#8a3f3c', 'accent': '#e0867b'},
     '天青': {'background': '#e9f6fa', 'panel': '#f4fcff', 'shell': '#a9d5e6', 'ink': '#1f5470', 'accent': '#4fa6c8'},
     '复古棕': {'background': '#f6efe4', 'panel': '#fdf8ef', 'shell': '#d6c2a4', 'ink': '#5a3d2b', 'accent': '#a8794f'},
     '赛博青': {'background': '#e6fbf8', 'panel': '#f0fffd', 'shell': '#9ad9d2', 'ink': '#14524c', 'accent': '#2fb3a3'},
@@ -270,7 +270,12 @@ def convert_s1_gif(raw, theme_id=None, budget=None, layout='base', box=None, sca
                 'source': list(Image.open(src).size)}
 
 def all_themes():
-    return {**read_json(ROOT / 'profiles' / 'themes.json', {}), **read_json(THEMES_FILE, {})}
+    base=read_json(ROOT / 'profiles' / 'themes.json', {})
+    custom=read_json(THEMES_FILE, {})
+    # 旧版本写入的 local/themes.json 可能残留旧主题名；颜色仍匹配内置主题时统一回退到内置显示名。
+    if custom.get('pink') and base.get('pink', {}).get('name'):
+        custom['pink'] = {**custom['pink'], 'name': base['pink']['name']}
+    return {**base, **custom}
 
 
 def resolve_theme_id(*preferred):
@@ -345,6 +350,7 @@ def run_build(argv):
                 parser.add_argument('--out', type=Path, default=ROOT / 'build')
                 parser.add_argument('--keys', type=Path, default=ROOT / 'profiles/keys.json')
                 parser.add_argument('--theme', default='pink')
+                parser.add_argument('--source')
                 build_module.build(parser.parse_args(argv))
         except SystemExit as e:
             code = int(e.code or 0)
@@ -769,9 +775,8 @@ class Handler(SimpleHTTPRequestHandler):
                                        'log': f'动画体积上限已设为 {value // 1024} KB，下次上传/应用生效'})
             return self.send_json({'ok': True, 's1Budget': s1_budget()})
         if path == '/api/stock':
-            # The public build ships WITHOUT any factory firmware (those binaries
-            # belong to WOB and are not MIT). The user drops their own copy here;
-            # it stays on this machine under inputs/ and is never uploaded.
+            # Optional user-supplied firmware input; it stays on this machine
+            # under inputs/ and is never uploaded.
             data = self.body()
             target = str(data.get('target') or 'ips')
             if target not in STOCK_ACCEPT:
@@ -977,7 +982,7 @@ class Handler(SimpleHTTPRequestHandler):
                         clang = find_clang()
                         if STOCK.exists() and clang:
                             code, build_log = run_build(
-                                ['ips', '--stock', str(STOCK), '--theme', theme_id, '--clang', clang])
+                                ['ips', '--stock', str(STOCK), '--theme', theme_id, '--clang', clang, '--source', 'studio'])
                             compiled = code == 0
                         if not compiled:
                             build_log = build_log or '缺少原厂输入或便携 clang，已仅生成 S1 素材'
@@ -1059,7 +1064,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if not clang:
                         raise ValueError('未找到 clang：请把 llvm-portable 放到程序目录，或安装 LLVM 并加入 PATH')
                     code, output = run_build(
-                        ['ips', '--stock', str(STOCK), '--theme', theme_id, '--clang', clang])
+                        ['ips', '--stock', str(STOCK), '--theme', theme_id, '--clang', clang, '--source', 'studio'])
                     if code != 0:
                         return self.send_json({'ok': False, 'error': '编译失败', 'log': output}, 500)
                     log = 'IPS 固件重新编译完成\n' + output

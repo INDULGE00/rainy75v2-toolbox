@@ -11,7 +11,7 @@
 <header>
   <div class="eyebrow">LOCAL STUDIO · 127.0.0.1 · 所有素材只保存在本机 local/</div>
   <h1>角色与主题定制台</h1>
-  <p class="lede">上传角色立绘、调主题色，实时预览 320×172 屏幕效果，一键重新生成 S1 动画或重新编译 IPS 固件。改完到 <a href="../web/flash-wizard.html" target="_blank" rel="noopener">刷机向导</a> 应用。</p>
+  <p class="lede">上传角色、调主题色并实时预览。修改后点「应用并重新编译」，再到<a href="../web/flash-wizard.html" target="_blank" rel="noopener">刷机向导</a>的「最新编译」里烧录；如果不是第一次刷机，也可直接在向导的快捷操作里只重刷屏幕。</p>
   <div id="status-line" class="status">正在读取本机配置…</div>
 </header>
 
@@ -20,17 +20,6 @@
     <h2>① 角色形象</h2>
     <div class="limits-box" id="limits">正在读取规格限制…</div>
     <p class="label">1 · 选择素材</p>
-    <div class="preset-row" id="material-row">
-      <div class="preset-card" draggable="true" data-material="claude" title="把你本机的 claude.gif 拖进下方选择框">
-        <img src="presets/claude.png" alt="claude 参考图">
-        <span>claude.gif</span><small>拖入下方选择框</small>
-      </div>
-      <div class="preset-card" draggable="true" data-material="deepseek" title="把你本机的 deepseek.gif 拖进下方选择框">
-        <img src="presets/deepseek.png" alt="deepseek 参考图">
-        <span>deepseek.gif</span><small>拖入下方选择框</small>
-      </div>
-      <span class="muted">只作样式参考，<strong>不内置素材</strong>：请把本机的 claude.gif / deepseek.gif 拖进下方选择框（也可点卡片后从本机选取）。</span>
-    </div>
     <div id="drop" class="drop">
       <strong>拖拽图片到这里，或点此选择</strong>
       <span>GIF 动画会逐帧沿用原动作（推荐）；静态白底图会自动拆三视图并去白底；单张透明图作为一个视角。</span>
@@ -47,9 +36,9 @@
       <option value="2097152">2 MB · 屏幕余量较大时可用</option>
       <option value="4194304" selected>4 MB · 程序允许的上限（默认）</option>
     </select></label>
-    <p class="hint"><strong>4 MB 是协议允许的上限</strong>（单次上传 4 MiB 封顶），默认已选最大。屏幕实际能装多少取决于它的外置 Flash 余量：实测有些批次只吃 250–512 KB。写不进去时屏幕会拒绝（<strong>BEGIN 状态 4</strong>），刷机向导会自动降档重试（150 ms 慢放 → 256 KB → 精简版），不用手动改。</p>
+    <p class="hint">默认 4 MB 是协议上限；屏幕实际可用空间取决于外置 Flash，写不进去会返回状态 4，向导会自动降档重试。</p>
     <label class="row"><span>每帧时长 <output id="duration-out"></output></span><input type="range" id="duration" min="60" max="600" step="10"></label>
-    <p class="hint">每帧时长越短越顺滑、但同样体积下能放的帧数越少；60 ms 以下容易让屏幕解码忙不过来处理串口。</p>
+    <p class="hint">每帧越短越顺滑，但帧数越少；60 ms 以下易导致屏幕解码和串口处理不过来。</p>
     <div id="loop-info" class="fit-info"></div>
 
     <div class="sep"></div>
@@ -99,7 +88,7 @@
 
 <section class="card">
   <h2>③ 状态栏</h2>
-  <p class="hint">左边选一样，右边最多选三样；改完点「保存状态栏」，再点⑤「应用并重新编译 IPS 固件」写入屏幕。</p>
+  <p class="hint">左边选一样，右边最多选三样；改完点「保存状态栏」，再到⑤「应用并重新编译 IPS 固件」。</p>
   <div class="row-2">
     <div>
       <p class="label">左边</p>
@@ -123,8 +112,7 @@
       </div>
       <div id="sb-icon-editor" class="pix-editor"></div>
       <p class="hint">按电量亮格：<strong>0–19% 亮 1 个，20–39% 亮 2 个，40–59% 亮 3 个，60–79% 亮 4 个，80–100% 亮 5 个</strong>；电量未知时不画。点格子即画/擦、预览实时更新；图形没画满整块时按实际图形自动收紧间距。颜色默认跟随主题色。</p>
-      <p class="hint">说明：<strong>每格独立颜色暂未提供</strong>——固件尾部只有 4,976 字节，单像素 RGB 至少要 3 字节/格，20×14 就是 840 字节，会直接把固件挤爆。整块图标统一配色 + 主题色跟随是目前能稳定装下的方案。</p>
-      <p class="hint warn">「自定义文字」是画进 S1 底图的：改完要点「应用并重新编译 IPS 固件」，再到刷机向导第 ⑤ 步重新上传 S1 动画，文字才会变。</p>
+      <p class="hint warn">「自定义文字」画进 S1 底图：改完要点「应用并重新编译 IPS 固件」，再到刷机向导第 ⑤ 步重新上传 S1 动画，文字才会变。</p>
     </div>
     <div>
       <p class="label">右边（最多 3 项，列表顺序 = 屏幕从左到右）</p>
@@ -135,7 +123,7 @@
         <label class="row"><span>回报率数值</span><input type="text" id="sb-rate" maxlength="4" placeholder="1000 → 显示 1000 Hz"></label>
         <label class="row"><span>防抖数值</span><input type="text" id="sb-debounce" maxlength="4" placeholder="5 → 显示 5 ms"></label>
       </div>
-      <p class="hint">主控不通过串口推送回报率/防抖，这两项只能显示你填的固定值（留空显示 <code>--</code>）。</p>
+      <p class="hint">回报率/防抖只能显示固定值（留空显示 <code>--</code>）。</p>
     </div>
   </div>
   <div class="actions">
@@ -159,8 +147,8 @@
 </section>
 
 <section class="card" id="stock-card" hidden>
-  <h2>⓪ 导入你自己的原厂固件</h2>
-  <p class="hint">本工具<strong>不附带任何 WOB 原厂固件</strong>（版权归原厂，不随本项目开源）。要编译屏幕固件，请从你自己的设备备份或官方烧录工具里取出原厂固件，在这里导入一次即可——文件只留在本机 <code>inputs/</code>，不会上传到任何地方。</p>
+  <h2>⓪ 导入原厂固件</h2>
+  <p class="hint">需要更换编译输入时，可在此导入自己的原厂固件；文件只保存在本机 <code>inputs/</code>，不会上传。</p>
   <div class="actions">
     <label class="file-btn">导入屏幕原厂固件（ips-stock.bin · 502,925 B 原厂件）
       <input type="file" id="stock-ips" accept=".bin" hidden>
@@ -174,13 +162,13 @@
 
 <section class="card">
   <h2>⑤ 应用到本机产物</h2>
-  <p class="hint">上传 GIF 后会<strong>自动重新编译 IPS 固件</strong>并生成配套 S1 素材。新固件默认保存在<strong>exe 同目录的「新编译固件」文件夹</strong>；<code>build/ips</code> 仍同步写入，供刷机向导「build/ 最新编译」读取，两边始终一致。之后到刷机向导刷一次屏幕并上传 S1，写入后即可直接显示。</p>
+  <p class="hint">上传 GIF 并点「应用并重新编译」后，新固件保存在 exe 同目录的「新编译固件」文件夹（同步到 build/ips），供刷机向导「最新编译」读取。<strong>下一步到刷机向导的「最新编译」烧录</strong>；如果不是第一次刷机，也可直接在向导的快捷操作里点「只换主题色（重刷屏幕）」。</p>
   <div class="actions">
     <button id="assets-only" class="ghost">仅重新生成 S1 动画素材</button>
     <button id="apply" class="primary">应用并重新编译 IPS 固件</button>
     <button id="reset" class="ghost">放弃修改，恢复已保存配置</button>
   </div>
-  <p id="apply-hint" class="hint">「仅生成素材」适用于只换角色、不动主题色：刷过固件的键盘只需重新上传 S1 GIF。改了颜色请务必用第二个按钮。</p>
+  <p id="apply-hint" class="hint">「仅生成素材」只换角色、不动主题色，刷过固件的键盘只需重新上传 S1 GIF；改了颜色请用「应用并重新编译 IPS 固件」。</p>
 
   <div class="sep"></div>
   <p class="label">查看固件</p>

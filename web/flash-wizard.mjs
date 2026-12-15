@@ -7,6 +7,7 @@ import {validateBuild,validateGif,TARGETS,sha256,screenSafeGif,S1_FRAME_MIN_MS} 
 const $=id=>document.getElementById(id);
 const F={
  mainBin:'../build/main/rainy75v2-main.bin',mainManifest:'../build/main/manifest.json',
+ main071Bin:'../build/main-071/rainy75v2-main.bin',main071Manifest:'../build/main-071/manifest.json',
  ipsBin:'../build/ips/rainy75v2-ips.bin',ipsManifest:'../build/ips/manifest.json'
 };
 // Bundled snapshot (toolbox/firmware) is the default source: it is the exact
@@ -19,10 +20,19 @@ const SNAP={
  gif:'../toolbox/firmware/s1-full.gif',lite:'../toolbox/firmware/s1-lite.gif',
  blank:'../toolbox/firmware/s1-blank.gif',preview:'../toolbox/firmware/preview.png'
 };
+// Second bundled snapshot: the 0.71 clock-patched controller, paired with the same IPS.
+const SNAPR={
+ mainBin:'../build/main-071/rainy75v2-main.bin',mainManifest:'../build/main-071/manifest.json',
+ ipsBin:'../toolbox/firmware/ips.bin',ipsManifest:'../toolbox/firmware/ips.json',
+ info:'../toolbox/firmware/info.json',
+ gif:'../toolbox/firmware/s1-full.gif',lite:'../toolbox/firmware/s1-lite.gif',
+ blank:'../toolbox/firmware/s1-blank.gif',preview:'../toolbox/firmware/preview.png'
+};
 const gifPath=t=>`../build/ips/assets/robot-${t}.gif`;
 const previewPath=t=>`../build/ips/assets/preview-${t}.png`;
 const EXPECT={
- mainStock:'31a9eb80752c1f8c94951dd6e2e6776eeb216f47ba58919ca36f6e6d26f0e476',
+ mainStocks:{'0.64':'31a9eb80752c1f8c94951dd6e2e6776eeb216f47ba58919ca36f6e6d26f0e476',
+             '0.71':'c9ecade81300d083e3a067498e67401dd323668b76c26450ad23f758394ccbd4'},
  ipsStock:'32defab7902e57eb972a577fc6cbf3a7e57bc772d59b99f11038370412b77f41'
 };
 // Step count. Step 5 (S1 upload) and step 6 (RTC calibration) are deliberately
@@ -30,7 +40,7 @@ const EXPECT={
 // on some units, while each one on its own always succeeds.
 const MAX=6;
 let mainPlan=null,ipsPlan=null,gifBytes=null,liteBytes=null,blankBytes=null,armed=false,busy=false,stage=0,logged=false;
-let source='snapshot',local={main:null,ips:null,gif:null,gifName:''};
+let source='snapshot',snapshotWhich='064',local={main:null,ips:null,gif:null,gifName:''};let buildCustom=false;
 const stamp=()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
 function log(msg,kind='info'){
  const el=$('log'),line=`[${stamp()}] ${kind==='err'?'X ':kind==='ok'?'OK ':'   '}${msg}`;
@@ -129,6 +139,8 @@ async function themeIndex(){
  const [t,c]=await Promise.all([
   fetchJson('../profiles/themes.json').catch(()=>({})),
   fetchJson('../local/themes.json').catch(()=>({}))]);
+ // 兼容旧版本 local/themes.json：旧名不再作为界面文案显示，统一使用内置主题名
+ if(c.pink&&t.pink)c.pink={...c.pink,name:t.pink.name};
  return {...t,...c};
 }
 async function readFileBytes(file){return new Uint8Array(await file.arrayBuffer());}
@@ -140,39 +152,51 @@ async function localManifest(target,bytes){
  if(bytes.length!==t.bytes)throw Error(`${target==='main'?'主控':'屏幕'}固件长度不对：必须是 ${t.bytes.toLocaleString()} B，所选文件是 ${bytes.length.toLocaleString()} B`);
  return {format:'rainy75v2-tft/build-v1',target,applicationBase:t.base,iapPid:t.pid,bytes:bytes.length,sha256:await sha256(bytes)};
 }
-async function loadSnapshot(){
+async function loadSnapshot(which=snapshotWhich){
+ const s=which==='071'?SNAPR:SNAP;
  const [info,mb,mm,ib,im]=await Promise.all([
-  fetchJson(SNAP.info).catch(()=>null),
-  fetchBytes(SNAP.mainBin),fetchJson(SNAP.mainManifest),
-  fetchBytes(SNAP.ipsBin),fetchJson(SNAP.ipsManifest)]);
+  fetchJson(s.info).catch(()=>null),
+  fetchBytes(s.mainBin),fetchJson(s.mainManifest),
+  fetchBytes(s.ipsBin),fetchJson(s.ipsManifest)]);
  const when=info&&info.capturedAt?info.capturedAt.slice(0,16).replace('T',' '):'';
+ const ver=mm.stockVersion||'0.64';
  return {mb,mm,ib,im,themeId:(info&&info.theme)||im.theme||'ocean',
-  gifUrl:SNAP.gif,liteUrl:SNAP.lite,blankUrl:SNAP.blank,previewUrl:SNAP.preview,
-  label:'内置快照（'+when+' 打包）',strictStock:true,srcName:'toolbox/firmware'};
+  gifUrl:s.gif,liteUrl:s.lite,blankUrl:s.blank,previewUrl:s.preview,
+  label:`内置 ${ver} 固件（${when?'快照 '+when:'随软件附带'}）`,strictStock:true,
+  srcName:which==='071'?'内置 0.71 主控':'内置 0.64 主控'};
 }
 async function loadBuild(){
- const [mb,mm,ib,im]=await Promise.all([fetchBytes(F.mainBin),fetchJson(F.mainManifest),fetchBytes(F.ipsBin),fetchJson(F.ipsManifest)]);
- const themeId=im.theme;
- if(typeof themeId!=='string'||!/^[a-z0-9_-]+$/i.test(themeId))throw Error('屏幕清单缺少合法的主题 ID，请先用定制台重新编译');
- return {mb,mm,ib,im,themeId,
-  gifUrl:gifPath(themeId),liteUrl:`../build/ips/assets/robot-${themeId}-lite.gif`,
-  blankUrl:`../build/ips/assets/robot-${themeId}-blank.gif`,previewUrl:previewPath(themeId),
-  label:'build/ 最新编译',strictStock:true,srcName:'build/'};
+ // 最新编译：仅当主题定制台重新编译过屏幕固件（build/ips/manifest.json 存在且 source=studio）时
+ // 才使用 build/；否则默认回退到内置固件（主控默认 0.71）。
+ try{
+  const im=await fetchJson(F.ipsManifest);
+  if(!im||im.source!=='studio'){buildCustom=false;return loadSnapshot('071');}
+  buildCustom=true;
+  let mb071=null,mm071=null;
+  try{[mb071,mm071]=await Promise.all([fetchBytes(F.main071Bin),fetchJson(F.main071Manifest)]);}catch{}
+  const [mb,mm,ib]=await Promise.all([fetchBytes(F.mainBin),fetchJson(F.mainManifest),fetchBytes(F.ipsBin)]);
+  const mbUse=mb071||mb,mmUse=mm071||mm,themeId=im.theme;
+  if(typeof themeId!=='string'||!/^[a-z0-9_-]+$/i.test(themeId))throw Error('屏幕清单缺少合法的主题 ID，请先用定制台重新编译');
+  return {mb:mbUse,mm:mmUse,ib,im,themeId,
+   gifUrl:gifPath(themeId),liteUrl:`../build/ips/assets/robot-${themeId}-lite.gif`,
+   blankUrl:`../build/ips/assets/robot-${themeId}-blank.gif`,previewUrl:previewPath(themeId),
+   label:mm071?'最新编译（0.71 主控 + 最新屏幕）':'最新编译（0.64 主控 + 最新屏幕）',strictStock:true,srcName:'build/'};
+ }catch(e){return loadSnapshot('071');}
 }
 async function loadLocal(){
- // The public/compliant build ships no factory firmware, so the snapshot may not
- // exist at all - fall back to an empty base instead of failing the whole load.
+ // If the bundled snapshot is missing, fall back to an empty base instead of
+ // failing the whole load.
  let base={};
- try{base=await loadSnapshot();}
- catch{base={label:'自选本地文件',strictStock:false,srcName:'本地文件',themeId:'custom',
+ try{base=await loadSnapshot('064');}
+ catch{base={label:'本地文件',strictStock:false,srcName:'本地文件',themeId:'custom',
   gifUrl:null,liteUrl:null,blankUrl:null,previewUrl:null};}
- const out={...base,label:'自选本地文件',strictStock:false,srcName:'本地文件'};
+ const out={...base,label:'本地文件',strictStock:false,srcName:'本地文件'};
  if(local.main){out.mb=local.main;out.mm=await localManifest('main',local.main);}
  if(local.ips){out.ib=local.ips;out.im=await localManifest('ips',local.ips);}
  if(local.gif){out.gifBytes=local.gif;out.gifUrl=null;out.liteUrl=null;out.blankUrl=null;out.previewUrl=null;out.themeId='custom';}
  return out;
 }
-const loadSource=()=>source==='build'?loadBuild():source==='local'?loadLocal():loadSnapshot();
+const loadSource=()=>source==='build'?loadBuild():source==='local'?loadLocal():loadSnapshot(snapshotWhich);
 
 async function snapshotAvailable(){
  try{const r=await fetch(SNAP.info,{cache:'no-store'});return r.ok;}catch{return false;}
@@ -188,18 +212,19 @@ async function precheck(){
   return false;
  }
  try{
-  // The public build ships no factory firmware. If the snapshot is absent, switch
-  // to "pick local files" instead of failing with a confusing 404.
+  // If the snapshot is absent, switch to local files instead of failing with a 404.
   if(source==='snapshot'&&!(await snapshotAvailable())){
    source='local';paintSource();
-   log('本版本不内置原厂固件（合规版不含 WOB 二进制），已自动切到「自选本地文件」：请分别选择主控固件、屏幕固件和动画 GIF','warn');
+   log('未找到内置固件快照，已自动切到「本地文件」：请分别选择主控固件、屏幕固件和动画 GIF','warn');
   }
   const src=await loadSource(),names=await themeIndex();
+  if(source==='build'&&!buildCustom)log('「最新编译」尚未在主题定制台中编译屏幕固件：已回退使用内置 0.71 主控 + 内置屏幕固件','warn');
   const themeName=src.themeId==='custom'?'自定义':((names[src.themeId]||{}).name||src.themeId);
   if(src.strictStock){
-   if(src.mm.stockSha256!==EXPECT.mainStock)throw Error('主控基线不是官方 0.64，拒绝刷写。请用 inputs/main-stock.bin（官方 0.64）重新编译主控；若你的键盘仍是旧 0x3F 基线，改用 inputs/main-stock-063beta1.bin 编译，并把「固件来源」切到「自选本地文件」再刷');
+   const mainVersion=src.mm.stockVersion||'0.64';
+   const mainStock=EXPECT.mainStocks[mainVersion];
+   if(!mainStock||src.mm.stockSha256!==mainStock)throw Error('主控基线或 SHA 不匹配（清单版本 '+(src.mm.stockVersion||'未知')+'），拒绝刷写。当前支持官方 0.64 / 0.71；请用 inputs/ 内对应原厂输入重新编译');
    if(src.im.stockSha256!==EXPECT.ipsStock)throw Error('屏幕原厂基线 SHA 不匹配，拒绝刷写');
-   if(src.mm.stockVersion&&src.mm.stockVersion!=='0.64')throw Error('构建清单标注的版本不是 0.64（实际 '+(src.mm.stockVersion||'未知')+'），拒绝刷写：请用官方 0.64 原厂输入重新编译主控');
   }
   mainPlan=await validateBuild(src.mb,src.mm);
   ipsPlan=await validateBuild(src.ib,src.im);
@@ -230,14 +255,14 @@ async function precheck(){
   $('theme-name').textContent=themeName+' · UI '+(src.im.uiVersion||'?')+' / '+(src.im.protocol||'?');
   $('gif-path').textContent=src.gifBytes?(local.gifName||'自选 GIF'):src.gifUrl.replace('../','');
   $('wizard-title').textContent='Rainy75 V2 刷机向导 · '+themeName;
-  document.title='Rainy75 V2 刷机向导（'+themeName+' / 官方 0.64）';
+  document.title='Rainy75 V2 刷机向导（'+themeName+' / '+(src.mm.stockVersion||'0.64')+'）';
   out.classList.remove('bad');
   out.textContent=
 `✓ WebHID 可用
 ✓ 固件来源：${src.label}
-${src.strictStock?'':'⚠ 自定义固件：无法核对官方 0.64 基线，来源与正确性请自行确认（长度/目标/PID/SHA-256 仍会校验）\n'}`+
+${src.strictStock?'':'⚠ 自定义固件：无法核对官方基线，来源与正确性请自行确认（长度/目标/PID/SHA-256 仍会校验）\n'}`+
 `✓ 主控 ${src.srcName}
-   基线 ${src.strictStock?'官方 0.64':(src.mm.stockVersion||'自定义')} · 目标 main · IAP 36B0:3079 · 应用区 0x2000
+   基线 ${src.strictStock?(src.mm.stockVersion||'0.64'):(src.mm.stockVersion||'自定义')} · 目标 main · IAP 36B0:3079 · 应用区 0x2000
    ${mainPlan.bytes.length.toLocaleString()} B · SHA-256 ${mainPlan.sha256}
 ✓ 屏幕 ${src.srcName}
    主题 ${themeName} (${src.themeId}) · UI ${src.im.uiVersion||'?'} / ${src.im.protocol||'?'} · IAP 36B0:3078 · 应用区 0x4000
@@ -263,16 +288,24 @@ function syncArm(){
  for(const b of document.querySelectorAll('[data-src]'))b.disabled=busy||armed;
 }
 for(const id of checks)$(id).onchange=syncArm;
-$('arm').onclick=()=>{armed=true;$('arm').disabled=true;$('arm').textContent='已解锁 · 请按 ①→⑥ 顺序执行';$('arm-note').textContent='刷机过程中请勿断电、拔线或切换到无线模式。';log('已确认 4 项前置条件，刷机步骤解锁（固件来源已锁定为 '+(source==='snapshot'?'内置快照':source==='build'?'build/ 最新编译':'自选本地文件')+'）');refresh();};
+$('arm').onclick=()=>{armed=true;$('arm').disabled=true;$('arm').textContent='已解锁 · 请按 ①→⑥ 顺序执行';$('arm-note').textContent='刷机过程中请勿断电、拔线或切换到无线模式。';log('已确认 4 项前置条件，刷机步骤解锁（固件来源已锁定为 '+(source==='snapshot'?(snapshotWhich==='071'?'内置 0.71 主控':'内置 0.64 主控'):source==='build'?(buildCustom?'最新编译（0.71 主控）':'最新编译（未编译，已回退内置 0.71）'):'本地文件')+'）');refresh();};
 
 // ---- firmware source selector -------------------------------------------------
 function paintSource(){
  for(const b of document.querySelectorAll('[data-src]'))b.classList.toggle('on',b.dataset.src===source);
  $('src-local').hidden=source!=='local';
+ const pick=$('snap-pick');if(pick)pick.hidden=source!=='snapshot';
+ for(const b of document.querySelectorAll('[data-snap]')){b.classList.toggle('on',b.dataset.snap===snapshotWhich);b.disabled=busy||armed;}
 }
 for(const b of document.querySelectorAll('[data-src]'))b.onclick=async()=>{
  if(busy||armed)return;
  source=b.dataset.src;paintSource();
+ mainPlan=ipsPlan=gifBytes=liteBytes=blankBytes=null;
+ refresh();await precheck();paintSource();refresh();
+};
+for(const b of document.querySelectorAll('[data-snap]'))b.onclick=async()=>{
+ if(busy||armed||source!=='snapshot')return;
+ snapshotWhich=b.dataset.snap;paintSource();
  mainPlan=ipsPlan=gifBytes=liteBytes=blankBytes=null;
  refresh();await precheck();paintSource();refresh();
 };

@@ -34,7 +34,6 @@
   },
   "protocol": "V7.1",
   "capability": "0x4350",
-  "clockDataPage": "0x49000..0x49fff",
   "stockVersion": "0.64",
   "mainProfile": {
     "stockVersion": "0.64",
@@ -58,5 +57,6 @@
     "dataEnd": 536937424,
     "bssStart": 536937424,
     "bssEnd": 536987948
-  }
+  },
+  "clockDataPage": "0x49000..0x49fff"
 }

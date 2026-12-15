@@ -9,8 +9,7 @@ firmware (web UI, studio server, tools, firmware sources, factory inputs, the
 current build, the current S1 animation, the bundled snapshot and clang + lld).
 
 The default build is the "开箱即刷" one: factory inputs + toolbox/firmware are
-included so the wizard can flash without asking for ips-stock.bin. Use
---compliant only when you must publish a build without factory binaries.
+included so the wizard can flash without asking for ips-stock.bin.
 """
 from __future__ import annotations
 
@@ -63,9 +62,6 @@ def walk(folder: Path):
 def build_payload(with_clang: bool = True, with_firmware: bool = True,
                   with_user_assets: bool = True) -> Path:
     entries: list[tuple[Path, str]] = []
-    # `--compliant` drops everything that is not ours: the factory firmware blobs
-    # (WOB copyright, not MIT) and the LLVM toolchain. Such an exe asks the user to
-    # import their own ips-stock.bin and to bring pre-built .bin files.
     dirs = [d for d in DIRS if with_firmware or d not in ('build', 'inputs')]
     for name in dirs:
         folder = ROOT / name
@@ -84,8 +80,7 @@ def build_payload(with_clang: bool = True, with_firmware: bool = True,
         if p.exists():
             entries.append((p, name))
     for name in LOCAL_FILES:
-        # User artwork (character.gif and its sprite frames) is often taken from
-        # the internet; a public build must not carry third-party art.
+        # User artwork (character.gif and its sprite frames) is optional local data.
         if not with_user_assets and name in ('character.gif', 'character.json'):
             continue
         p = ROOT / 'local' / name
@@ -145,19 +140,16 @@ def main() -> int:
     ap.add_argument('--payload', action='store_true', help='only rebuild payload.zip')
     ap.add_argument('--no-clang', action='store_true', help='build a smaller exe without the compiler')
     ap.add_argument('--no-firmware', action='store_true',
-                    help='leave out factory firmware (inputs/, build/, toolbox/firmware)')
+                    help='leave out bundled firmware inputs and build outputs')
     ap.add_argument('--no-user-assets', action='store_true',
                     help='leave out your own uploaded character art (local/character.gif, local/views)')
-    ap.add_argument('--compliant', action='store_true',
-                    help='publishable build: no factory firmware, no LLVM, no third-party art '
-                         '(implies --no-clang --no-firmware --no-user-assets)')
     ap.add_argument('--out-name', default='Rainy75Toolbox',
                     help='exe base name (default Rainy75Toolbox)')
     args = ap.parse_args()
 
-    with_clang = not (args.no_clang or args.compliant)
-    with_firmware = not (args.no_firmware or args.compliant)
-    with_user_assets = not (args.no_user_assets or args.compliant)
+    with_clang = not args.no_clang
+    with_firmware = not args.no_firmware
+    with_user_assets = not args.no_user_assets
     build_payload(with_clang=with_clang, with_firmware=with_firmware,
                   with_user_assets=with_user_assets)
     if args.payload:

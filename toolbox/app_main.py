@@ -71,7 +71,7 @@ _have = [p.strip() for p in os.environ.get('NO_PROXY', '').split(',') if p.strip
 os.environ['NO_PROXY'] = ','.join(dict.fromkeys(_LOOPBACK + _have))
 os.environ['no_proxy'] = os.environ['NO_PROXY']
 
-APP_VERSION = '1.0.0'
+APP_VERSION = '1.3.25'
 APP_NAME = 'Rainy75Toolbox'
 DEFAULT_PORT = 8766
 
@@ -386,8 +386,6 @@ def main() -> int:
                  '/studio/index.html': 'theme studio',
                  '/web/diagnose.html': 'diagnostics',
                  '/toolbox/firmware/info.json': 'firmware snapshot'}
-        # The publishable build intentionally ships no factory firmware, so a
-        # missing snapshot is not a failure there.
         optional = {'/toolbox/firmware/info.json'}
         bad = []
         for path, name in pages.items():

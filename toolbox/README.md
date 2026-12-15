@@ -11,13 +11,6 @@
 > `toolbox/firmware/` 和 clang 一起塞进去，双击就能 ①→⑥ 直接刷，不用先导 `ips-stock.bin`，
 > 也不用另外装编译器。
 >
-> 如果你需要一款**不含原厂固件**的分发版（例如公开给别人、但只让别人用自己的原厂文件）：
->
-> ```
-> python toolbox/make_exe.py --compliant --out-name Rainy75Toolbox-lite
-> ```
->
-> 这种包约 21 MB，首次使用需要在定制台 ⓪ 导入自己的 `ips-stock.bin`，要重新编译主题还需自备 clang。
 
 - 不需要安装 Python、不需要 `pip install`、不需要联网；
 - 自带 clang + lld，**主题定制台里改完配色/GIF 可以直接重新编译固件**；
@@ -44,7 +37,6 @@ python toolbox/snapshot.py               # 先把你刚编出来的 build/ 冻�
 python toolbox/make_exe.py               # 重新生成 dist\Rainy75Toolbox.exe（含固件包 + clang）
 python toolbox/make_exe.py --payload     # 只更新载荷，不跑 PyInstaller
 python toolbox/make_exe.py --no-clang    # 含固件包、不带编译器的精简版
-python toolbox/make_exe.py --compliant   # 不含原厂固件与编译器的分发版
 ```
 
 打包产物都是自包含的：`payload.zip` 里装着 tools / web / studio / profiles / inputs /

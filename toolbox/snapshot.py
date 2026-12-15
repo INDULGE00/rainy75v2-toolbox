@@ -64,7 +64,7 @@ def main() -> int:
     info = {
         'capturedAt': __import__('datetime').datetime.now().astimezone().isoformat(timespec='seconds'),
         'theme': theme,
-        'themeName': theme,
+        'themeName': read_json(ROOT / 'profiles/themes.json').get(theme, {}).get('name', theme),
         'main': {'bytes': mm.get('bytes'), 'sha256': mm.get('sha256'),
                  'stockSha256': mm.get('stockSha256'), 'stockVersion': mm.get('stockVersion')},
         'ips': {'bytes': im.get('bytes'), 'sha256': im.get('sha256'),

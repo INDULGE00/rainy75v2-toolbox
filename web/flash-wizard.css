@@ -58,6 +58,10 @@ li.failed .step-state{color:var(--err);font-weight:700}
 .src-btns{display:flex;gap:8px;flex-wrap:wrap}
 .src-btns button{font-size:12.5px;padding:7px 13px}
 .src-btns button.on{border-color:var(--accent);background:var(--chip);color:var(--accent-dark);box-shadow:0 0 0 2px rgba(15,138,106,.08)}
+.snap-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.snap-title{font-size:12px;font-weight:700;color:var(--muted)}
+.snap-pick button{font-size:12px;padding:6px 11px}
+.snap-pick button.on{border-color:var(--accent);background:var(--chip);color:var(--accent-dark);box-shadow:0 0 0 2px rgba(15,138,106,.08)}
 .src .muted{margin:10px 0 0}
 .src-local{margin-top:12px;display:grid;gap:9px;border-top:1px dashed var(--line);padding-top:12px}
 .src-local label{display:flex;gap:10px;align-items:center;font-size:12.5px;flex-wrap:wrap;color:var(--ink)}

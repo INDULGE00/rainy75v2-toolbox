@@ -47,7 +47,7 @@
 
 ## 5. 本分支（Rainy75 V2 桌面工具箱）的分发边界
 
-本仓库是在 [xixiaotiam1219-lab/rainy75v2-tft](https://github.com/xixiaotiam1219-lab/rainy75v2-tft)（MIT，© 2026 xixiaotiam1219-lab）基础上的二次开发分支，新增部分代码同样以 MIT 发布（版权归属见 [NOTICE](NOTICE)）。
+感谢 [xixiaotiam1219-lab/rainy75v2-tft](https://github.com/xixiaotiam1219-lab/rainy75v2-tft)（MIT，© 2026 xixiaotiam1219-lab）在思路、UI 灵感和项目结构上提供的参考；本项目自有代码同样以 MIT 发布（版权归属见 [NOTICE](NOTICE)）。
 
 从 `v1.2.0` 起本分支重新**随仓库附带固件包**，这样 exe 与源码都能开箱即刷。附带范围与权利归属：
 
@@ -61,10 +61,10 @@
 
 **所以请分清两种授权**：根目录 MIT 只覆盖自有源码、文档与几何绘制的机器人素材；上表内容仅供你在本机生成并刷入自己的键盘，**不要把它们单独打包再分发**，也不要改掉署名后重新标为 MIT。
 
-如果权利人要求调整分发范围，可以直接删除 `vendor/`、`inputs/`、`toolbox/firmware/` 三个目录，再按 `toolbox/README.md` 用 `--compliant` 打包 exe，其余目录不受影响。
+如果权利人要求调整分发范围，可以直接删除 `vendor/`、`inputs/`、`toolbox/firmware/` 三个目录，其余源码不受影响。
 
 ### 5.1 示例角色 / 动画素材
 
-本仓库**不附带任何来源不明的角色 GIF 或动画素材**。`assets/` 下三张 `robot-*.gif` 是本项目几何绘制的原创素材，可按 MIT 使用；exe 内置快照里的 S1 动画也由 `tools/assets.py` 生成。
+`assets/` 下 `robot-*.gif` 是本项目几何绘制的原创素材，可按 MIT 使用；`assets/素材.zip` 为用户提供的角色素材合集，版权归原作者/来源方，不在 MIT 覆盖范围，收到权利人通知后会移除。
 
 如果你在自己的副本里手滑放进了来自网络的图片/动画，请自行确认其授权；作者不为此类第三方素材主张任何权利，收到权利人通知后会立即移除。

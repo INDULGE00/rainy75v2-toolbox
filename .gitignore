@@ -33,10 +33,11 @@ toolbox/firmware/*.bin
 !inputs/ips-stock.bin
 !inputs/main-stock.bin
 !inputs/main-stock-063beta1.bin
+!inputs/main-stock-071.bin
 !toolbox/firmware/main.bin
 !toolbox/firmware/ips.bin
 
-# toolchain (clang / lld) is never published from this fork
+# toolchain (clang / lld) is never committed
 llvm/
 llvm-portable/
 *.a

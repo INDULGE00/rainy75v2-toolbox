@@ -50,8 +50,8 @@ async function loadSnapshotChip(){
     const sha=(info.ips&&info.ips.sha256||'').slice(0,8);
     chip('chip-fw',`快照 ${when} · 屏幕 ${sha}…`,/^\d{4}/.test(when)?'ok':'warn');
   }catch{
-    // Publishable build: no factory firmware is bundled, this is expected.
-    chip('chip-fw','未内置原厂固件（合规版）· 首次使用请导入','warn');
+    // 快照缺失时提示检查内置资源。
+    chip('chip-fw','未找到内置固件快照，请在定制台导入编译输入','warn');
   }
 }
 async function loadStateChip(){

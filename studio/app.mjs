@@ -121,20 +121,42 @@ function renderColors() {
   appliedColors = {};
   for (const [k] of COLOR_FIELDS) appliedColors[k] = ($('#color-' + k).value || '').toLowerCase();
 }
+const PRESET_IDS = {
+  '大肥鱼': 'pink', 'KIMI': 'kimi', 'GLM': 'glm',
+  '薄荷绿': 'mint', '墨水灰': 'mono',
+  '克劳德': 'claude', '奶油杏': 'cream', '薰衣草紫': 'lavender',
+  '抹茶青': 'matcha', '天青': 'sky', '复古棕': 'vintage', '赛博青': 'cyber', '暗夜': 'night',
+};
+function syncPresetSelection() {
+  const id = ($('#theme-id')?.value || '').trim();
+  for (const b of document.querySelectorAll('#presets button')) {
+    b.classList.toggle('on', b.dataset.themeId === id);
+  }
+}
 function renderPresets() {
   const box = $('#presets'); box.replaceChildren();
   for (const [name, colors] of Object.entries(S.presets || {})) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+    b.dataset.preset = name;
+    b.dataset.themeId = PRESET_IDS[name] || '';
     b.onclick = () => {
       for (const [k] of COLOR_FIELDS) {
         const input = $('#color-' + k);
         input.value = colors[k] || input.value;
         input.dispatchEvent(new Event('input'));
       }
-      log('已套用预设配色：' + name);
+      const id = PRESET_IDS[name];
+      if (id) {
+        $('#theme-id').value = id;
+        $('#theme-name').value = name;
+        $('#theme-id').dispatchEvent(new Event('input'));
+      }
+      syncPresetSelection();
+      log('已套用预设配色：' + name + (id ? '（主题 ID：' + id + '）' : ''));
     };
     box.append(b);
   }
+  syncPresetSelection();
 }
 function renderSprites() {
   const box = $('#sprites'); box.replaceChildren();
@@ -649,7 +671,7 @@ for (const [id, out, suffix] of [['scale', 'scale-out', '×'], ['offsetY', 'offs
   };
 }
 for (const id of ['sequence', 'shadow', 'theme-id', 'theme-name', 'char-name']) {
-  $(id).oninput = () => { if (id === 'theme-id' || id === 'theme-name' || id === 'char-name') updateDirty(); schedulePreview(); };
+  $(id).oninput = () => { if (id === 'theme-id' || id === 'theme-name' || id === 'char-name') updateDirty(); if (id === 'theme-id') syncPresetSelection(); schedulePreview(); };
 }
 $('#motion-style').onchange = () => { syncMotionUI(); schedulePreview(); };
 $('#remove-bg').onchange = () => {
@@ -665,22 +687,6 @@ $('#extract-palette').onclick = async () => {
     log(`已根据 GIF 主色生成 ${r.data.palettes.length} 套配色，点色卡可一键套用`, 'ok');
   } catch (e) { log('配色提取失败：' + e.message, 'err'); }
 };
-// Reference materials are NOT embedded: the thumbnails only show what the two
-// recommended GIFs look like. Dragging a card into the drop box asks the user
-// to pick their own local copy through the same file input as a normal upload.
-const MATERIAL_NAMES = { claude: 'claude.gif', deepseek: 'deepseek.gif' };
-function pickMaterial(key) {
-  const name = MATERIAL_NAMES[key] || '角色 GIF';
-  log(`已把 ${name} 放进选择框：素材不内置，请从本机选择同名文件`);
-  $('#file').click();
-}
-for (const card of document.querySelectorAll('[data-material]')) {
-  card.addEventListener('dragstart', e => {
-    e.dataTransfer.setData('text/plain', 'studio-material:' + card.dataset.material);
-    e.dataTransfer.effectAllowed = 'copy';
-  });
-  card.addEventListener('click', () => pickMaterial(card.dataset.material));
-}
 $('#drop').onclick = () => $('#file').click();
 $('#file').onchange = e => upload(e.target.files[0]);
 $('#drop').ondragover = e => { e.preventDefault(); $('#drop').classList.add('over'); };
@@ -688,8 +694,6 @@ $('#drop').ondragleave = () => $('#drop').classList.remove('over');
 $('#drop').ondrop = e => {
   e.preventDefault(); $('#drop').classList.remove('over');
   if (e.dataTransfer.files && e.dataTransfer.files.length) return upload(e.dataTransfer.files[0]);
-  const hint = e.dataTransfer.getData('text/plain') || '';
-  if (hint.startsWith('studio-material:')) return pickMaterial(hint.slice('studio-material:'.length));
 };
 // Switching the left-slot mode must refresh the preview immediately; before
 // this the radios were bound to a no-op so only a save+recompile showed it.
@@ -778,9 +782,7 @@ $('#apply').onclick = () => apply(true);
 $('#assets-only').onclick = () => apply(false);
 $('#reset').onclick = async () => { log('已放弃未保存的改动，恢复上次应用/保存的配置'); await loadState(); };
 
-// Import the user's own factory firmware. The public build deliberately ships
-// without any WOB binaries, so this is the one-time setup step that makes
-// "应用并重新编译" possible on a fresh machine.
+// Import optional user-supplied firmware inputs; stored locally under inputs/.
 async function importStock(target, file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) { log('文件过大，原厂固件只有 300~500 KB', 'err'); return; }

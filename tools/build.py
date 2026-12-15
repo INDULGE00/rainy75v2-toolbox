@@ -53,6 +53,9 @@ def jal(source,target,rd=0):
 def far_call(source,target):
  d=target-source;hi=(d+0x800)>>12;lo=d-hi*4096;require(-2048<=lo<=2047,'Invalid far call')
  return struct.pack('<II',((hi&0xfffff)<<12)|(1<<7)|0x17,((lo&0xfff)<<20)|(1<<15)|(1<<7)|0x67)
+def far_tail(source,target):
+ d=target-source;hi=(d+0x800)>>12;lo=d-hi*4096;require(-2048<=lo<=2047,'Invalid far jump')
+ return struct.pack('<II',((hi&0xfffff)<<12)|(5<<7)|0x17,((lo&0xfff)<<20)|(5<<15)|0x67)
 def isp_blob(lib,out,clang):
  archive=checked(lib,ISP_SHA);require(archive[:8]==b'!<arch>\n','Expected SDK ar archive');p=8;obj=None
  while p<len(archive):
@@ -82,7 +85,7 @@ def build(a):
   original=Path(a.stock).read_bytes();profile=MAIN_PROFILES.get(digest(original));require(profile is not None,'Main SHA-256 is not a supported revision');require(len(original)==profile['bytes'],'Main factory length mismatch')
  base=0x08004000 if a.target=='ips' else 0x2000;image=bytearray(original);patches=[];meta={}
  if a.restore_stock:
-  size=507904 if a.target=='ips' else 294912;image.extend(b'\xff'*(size-len(image)));(out/f'rainy75v2-{a.target}-restore.bin').write_bytes(image)
+  size=507904 if a.target=='ips' else ((profile['imageLimit']-0x2000) if profile.get('journalStart') else 294912);image.extend(b'\xff'*(size-len(image)));(out/f'rainy75v2-{a.target}-restore.bin').write_bytes(image)
   manifest={'format':'rainy75v2-tft/build-v1','target':a.target,'status':'user-supplied factory restore; not a device readback','bytes':size,'sha256':digest(image),'stockSha256':digest(original),'applicationBase':0x4000 if a.target=='ips' else 0x2000,'iapPid':0x3078 if a.target=='ips' else 0x3079,'appPid':0x3075}
   (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8');print(json.dumps(manifest));return
  clang=compiler(a)
@@ -90,11 +93,20 @@ def build(a):
   generate(a.keys,a.theme,out/'assets',out);linker=ROOT/'firmware/ips/linker.ld';sources=[ROOT/'firmware/ips/native_ui.c',ROOT/'firmware/ips/rtc.c']
   flags=['--target=arm-none-eabi','-mcpu=cortex-m4','-mthumb','-mfloat-abi=soft'];low,high=0x0807ec90,0x08080000
  else:
-  require(a.isp_lib,'--isp-lib is required for main firmware');meta['isp']=isp_blob(Path(a.isp_lib).resolve(),out,clang)
-  (out/'main_addresses.h').write_text('/* SPDX-License-Identifier: MIT; exact hash-selected profile. */\n'+''.join(f'#define {name} 0x{profile[key]:x}\n'for name,key in [('MAIN_IPS_HANDLER','ipsHandler'),('MAIN_RTC_INIT','rtcInit'),('MAIN_RX_BUFFER','rx'),('MAIN_WORKER_A_NEXT','nextA'),('MAIN_WORKER_B_NEXT','nextB')]),encoding='utf8')
-  low=(0x2000+len(original)+15)&~15;high=0x49000;linker=out/'main.ld'
-  linker.write_text(f'ENTRY(rainy_main_rtc_probe)\nPHDRS {{ probe PT_LOAD FLAGS(5); }}\nSECTIONS {{ . = 0x{low:x}; .text : {{ *(.text*) *(.rodata*) }} :probe .data : {{ *(.data*) }} .bss : {{ *(.bss*) *(COMMON) }} /DISCARD/ : {{ *(.eh_frame*) *(.comment*) *(.riscv.attributes*) }} }}\nASSERT(SIZEOF(.data)==0 && SIZEOF(.bss)==0,"Unexpected static RAM")\nASSERT(. <= 0x49000,"Code overlaps clock data")\n',encoding='utf8')
-  sources=[ROOT/'firmware/main/clock_bridge.c'];flags=['--target=riscv32-none-elf','-march='+a.riscv_march,'-mabi=ilp32','-mno-relax','-msmall-data-limit=0','-Wl,--no-relax']
+  journal=profile.get('journalStart')
+  fields=[('MAIN_IPS_HANDLER','ipsHandler'),('MAIN_RTC_INIT','rtcInit'),('MAIN_RX_BUFFER','rx'),('MAIN_WORKER_A_NEXT','nextA'),('MAIN_WORKER_B_NEXT','nextB')]
+  extra=''
+  if journal is None:
+   require(a.isp_lib,'--isp-lib is required for main firmware');meta['isp']=isp_blob(Path(a.isp_lib).resolve(),out,clang)
+  else:
+   fields += [('MAIN_ISP_PROGRAM','ispProgram'),('MAIN_JOURNAL_START','journalStart'),('MAIN_IMAGE_LIMIT','imageLimit'),('MAIN_ACK_OFFSET','ackOffset'),('MAIN_SCREEN_ENABLED_OFFSET','screenEnabledOffset'),('MAIN_RX_LENGTH_OFFSET','rxLengthOffset')]
+   extra=f'#define MAIN_COLLECTOR_BODY {profile["collector"]+8:#x}\n'
+  (out/'main_addresses.h').write_text('/* SPDX-License-Identifier: MIT; exact hash-selected profile. */\n'+extra+''.join(f'#define {name} ({profile[key]:#x})\n' if profile[key]<0 else f'#define {name} 0x{profile[key]:x}\n' for name,key in fields),encoding='utf8')
+  low=(0x2000+len(original)+15)&~15;high=journal or 0x49000;linker=out/'main.ld'
+  require(low<high<=0x4a000 and profile.get('imageLimit',0x4a000)==0x4a000,'Main program/app bounds mismatch')
+  linker.write_text(f'ENTRY(rainy_main_rtc_probe)\nPHDRS {{ probe PT_LOAD FLAGS(5); }}\nSECTIONS {{ . = 0x{low:x}; .text : {{ *(.text*) *(.rodata*) }} :probe .data : {{ *(.data*) }} .bss : {{ *(.bss*) *(COMMON) }} /DISCARD/ : {{ *(.eh_frame*) *(.comment*) *(.riscv.attributes*) }} }}\nASSERT(SIZEOF(.data)==0 && SIZEOF(.bss)==0,"Unexpected static RAM")\nASSERT(. <= 0x{high:x},"Code overlaps clock data")\n',encoding='utf8')
+  sources=[ROOT/'firmware/main'/('clock_bridge_071.c' if journal else 'clock_bridge.c')];flags=['--target=riscv32-none-elf','-march='+a.riscv_march,'-mabi=ilp32','-mno-relax','-msmall-data-limit=0','-Wl,--no-relax']
+  if journal:flags.append('-fno-jump-tables')
  target=out/'module.elf';run([clang,*flags,'-ffreestanding','-fno-builtin','-Oz','-Wall','-Wextra','-Werror','-nostdlib','-fuse-ld=lld','-I',out,'-Wl,-T,'+str(linker),*sources,'-o',target])
  own=target.read_bytes();_,_,_,symbols,segments=elf(own)
  for kind,off,va,pa,n,memsize,flags,align in segments:
@@ -111,12 +123,19 @@ def build(a):
   pid=0x3078;meta.update(theme=a.theme,uiVersion='0.6.3',moduleRam='0x2005f000..0x20060000',requiredFlashKiB=1024,requiredSeries=13,codeStart=low,codeEnd=high,iapEraseEnd=0x080c0000);meta.setdefault('protocol','L6')
  else:
   for addr,old,symbol,rd in [(profile['ipsHook'],profile['ipsHandler'],'rainy_main_rtc_probe',0),(profile['rtcHook'],profile['rtcInit'],'rainy_main_rtc_init',1)]:patch(addr-base,jal(addr,old,rd),jal(addr,symbols[symbol],rd))
-  for addr,following,symbol in [(profile['workerA'],profile['nextA'],'rainy_clock_worker_a'),(profile['workerB'],profile['nextB'],'rainy_clock_worker_b')]:patch(addr-0x20000000+4,jal(addr,profile['collector'],1)+jal(addr+4,following,1),far_call(addr,symbols[symbol]))
-  require(len(image)+base<=0x49000,'Code reaches data page');image.extend(b'\xff'*(0x4a000-base-len(image)));pid=0x3079;meta.update(protocol='V7.1',capability='0x4350',clockDataPage='0x49000..0x49fff',stockVersion=profile['stockVersion'],mainProfile=profile)
+  if journal:
+   addr=profile['collector'];patch(addr-0x20000000+4,bytes.fromhex(profile['collectorEntry']),far_tail(addr,symbols['rainy_clock_collector']))
+  else:
+   for addr,following,symbol in [(profile['workerA'],profile['nextA'],'rainy_clock_worker_a'),(profile['workerB'],profile['nextB'],'rainy_clock_worker_b')]:patch(addr-0x20000000+4,jal(addr,profile['collector'],1)+jal(addr+4,following,1),far_call(addr,symbols[symbol]))
+  require(len(image)+base<=high,'Code reaches clock data');image.extend(b'\xff'*(0x4a000-base-len(image)));pid=0x3079
+  meta.update(protocol='V7.2' if journal else 'V7.1',capability='0x4350',stockVersion=profile['stockVersion'],mainProfile=profile)
+  if journal:meta.update(codeStart=low,clockJournal={'start':journal,'endExclusive':0x4a000,'recordBytes':16,'slots':(0x4a000-journal)//16},clockRateUnit='millihertz')
+  else:meta['clockDataPage']='0x49000..0x49fff'
  allowed={i for start,n in patches for i in range(start,start+n)}
  require(image[:512]==original[:512] and all(x==y or i in allowed for i,(x,y) in enumerate(zip(original,image))),'Unexpected factory modifications')
  binfile=out/f'rainy75v2-{a.target}.bin';binfile.write_bytes(image)
  manifest={'format':'rainy75v2-tft/build-v1','target':a.target,'status':'experimental; hardware validation incomplete','bytes':len(image),'sha256':digest(image),'stockSha256':digest(original),'applicationBase':0x4000 if a.target=='ips' else 0x2000,'iapPid':pid,'appPid':0x3075,'patches':[{'fileOffset':p,'bytes':n} for p,n in patches],**meta}
+ if getattr(a,'source',None):manifest['source']=a.source
  (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8');print(json.dumps(manifest))
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('target',choices=['ips','main']);p.add_argument('--stock',type=Path,required=True);p.add_argument('--isp-lib',type=Path);p.add_argument('--restore-stock',action='store_true');p.add_argument('--clang');p.add_argument('--riscv-march',default='rv32imac_zicsr_zifencei');p.add_argument('--out',type=Path,default=ROOT/'build');p.add_argument('--keys',type=Path,default=ROOT/'profiles/keys.json');p.add_argument('--theme',default='pink');build(p.parse_args())
+ p=argparse.ArgumentParser();p.add_argument('target',choices=['ips','main']);p.add_argument('--stock',type=Path,required=True);p.add_argument('--isp-lib',type=Path);p.add_argument('--restore-stock',action='store_true');p.add_argument('--clang');p.add_argument('--riscv-march',default='rv32imac_zicsr_zifencei');p.add_argument('--out',type=Path,default=ROOT/'build');p.add_argument('--keys',type=Path,default=ROOT/'profiles/keys.json');p.add_argument('--theme',default='pink');p.add_argument('--source');build(p.parse_args())

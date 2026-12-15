@@ -33,6 +33,7 @@ a{color:var(--accent)}
 .sprite small{display:block;font-size:11px;color:var(--muted);margin-top:5px}
 .presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .presets button{font-size:12px;padding:6px 11px}
+.presets button.on{border-color:var(--accent);background:var(--chip);color:var(--accent-dark);box-shadow:0 0 0 2px rgba(43,98,201,.08)}
 .colors{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px}
 .color-row{display:flex;align-items:center;gap:8px;font-size:12.5px}
 .color-row input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer}
@@ -71,7 +72,7 @@ code{background:var(--chip);border-radius:5px;padding:1px 5px;font-family:ui-mon
 .swatch{width:22px;height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.09)}
 .empty{font-size:12px;color:var(--muted)}
 
-/* "import your own factory firmware" card (public build ships no WOB binaries) */
+/* optional firmware input card */
 .file-btn{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);
   border-radius:9px;padding:9px 15px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center}
 .file-btn:hover{border-color:var(--accent);color:var(--accent-dark)}
@@ -103,16 +104,6 @@ code{background:var(--chip);border-radius:5px;padding:1px 5px;font-family:ui-mon
 .icon-presets button { font-size:12px; padding:3px 9px; }
 .icon-presets button.active { background:#a35479; color:#fff; border-color:#a35479; }
 
-/* Reference-only character materials: never auto-applied; drag your own file. */
-.preset-row { display:flex; align-items:center; gap:10px; margin:8px 0 10px; flex-wrap:wrap; }
-.preset-card { display:flex; flex-direction:column; align-items:center; gap:3px;
-  padding:6px; border-radius:12px; border:1px dashed #d9a9c2; background:#fffafc;
-  cursor:grab; user-select:none; transition:transform .12s ease, box-shadow .12s ease; }
-.preset-card:hover { transform:translateY(-2px); box-shadow:0 6px 14px rgba(163,84,121,.18); }
-.preset-card:active { cursor:grabbing; }
-.preset-card img { width:52px; height:66px; object-fit:contain; }
-.preset-card span { font-size:12px; color:#a35479; font-weight:600; }
-.preset-card small { font-size:10px; color:var(--muted); }
 
 /* Firmware locations inside ⑤: one compact row per target. */
 .fw-actions { margin: 8px 0 10px; }

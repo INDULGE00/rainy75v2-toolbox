@@ -35,11 +35,9 @@
 | `inputs/ips-stock.bin` | 原厂 IPS `0x0002` | `32defab7902e57eb972a577fc6cbf3a7e57bc772d59b99f11038370412b77f41` |
 | `inputs/main-stock.bin` | **官方 0.64 `0x40`（当前默认基线）** | `31a9eb80752c1f8c94951dd6e2e6776eeb216f47ba58919ca36f6e6d26f0e476` |
 | `inputs/main-stock-063beta1.bin` | 旧原厂主控 beta1 `0x3F` | `bc575a6d7b19042048705248715a43a67a23c7f217ba0ac464c539a390f4d23b` |
+| `inputs/main-stock-071.bin` | 官方主控 0.71（校时补丁） | `c9ecade81300d083e3a067498e67401dd323668b76c26450ad23f758394ccbd4` |
 
-> **刷机向导只接受官方 0.64 基线。** 如果拿 0x3F 编出来的主控固件去刷，预检会直接报
-> 「主控基线不是官方 0.64，拒绝刷写」。所以 `inputs/main-stock.bin` 固定放 0.64；旧的
-> 0x3F 镜像单独存成 `main-stock-063beta1.bin`，`build.py` 会按 SHA 自动选对应地址表。
-> 两种基线**不能混用**同一个 `main-stock.bin` 文件名。
+> 刷机向导会校验 `stockSha256`。`inputs/main-stock.bin` 固定放官方 0.64，`inputs/main-stock-071.bin` 放官方 0.71；旧的 0x3F 单独存成 `main-stock-063beta1.bin`。`build.py` 按 SHA 自动选对应地址表，不同基线不能混用同一个文件名。
 
 屏幕输入可以直接从仓库随附的原厂离线烧录网页 `vendor/Rainy75V2烧录工具20261112-1beta1.html` 解出（内置键盘 `0x3F`、接收器 `0x26`、屏幕 `0x0002` 三份原厂固件，**版权归原厂所有、不适用 MIT 协议**）。脚本只读文本里内嵌的数据，不会运行网页 JS，也不会提取或改动接收器 `0x26` 固件；解出的主控镜像会按基线自动命名（0x3F → `main-stock-063beta1.bin`，不会覆盖 0.64 的 `main-stock.bin`）：
 
@@ -88,7 +86,7 @@ python tools/build.py ips --stock inputs/ips-stock.bin --restore-stock
 
 ### 1. 编译基础版屏幕固件（普通 IPS）
 
-三套内置主题选一个：`pink`（樱花粉）、`mint`（薄荷绿）、`mono`（墨水灰）：
+三套内置主题选一个：`pink`（大肥鱼）、`mint`（薄荷绿）、`mono`（墨水灰）：
 
 ```sh
 python tools/build.py ips --stock inputs/ips-stock.bin --theme pink

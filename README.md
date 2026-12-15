@@ -1,9 +1,8 @@
-# Rainy75 V2 桌面工具箱 · 社区二次开发
+# Rainy75 V2 桌面工具箱
 
-> 在 [**xixiaotiam1219-lab/rainy75v2-tft**](https://github.com/xixiaotiam1219-lab/rainy75v2-tft)（MIT，© 2026 xixiaotiam1219-lab）基础上二次开发的 **Windows 桌面工具箱**：
-> 把「刷机向导 + 主题定制台 + 显示诊断」打包成一个双击即用的 exe，无需 Python、无需联网。
+> 把「刷机向导 + 主题定制台 + 显示诊断」打包成一个双击即用的 **Windows 桌面工具箱**，无需 Python、无需联网。
 >
-> 动画素材来源：[**PC2005-cloud/dsh-pet**](https://github.com/PC2005-cloud/dsh-pet)（版权归原作者，仅作内置素材示例）。
+> 内置 0.64 / 0.71 主控固件与屏幕固件快照，下载即用。
 
 ---
 
@@ -23,7 +22,7 @@
 
 ## 快速开始
 
-1. 到 [Releases](https://github.com/INDULGE00/rainy75v2-toolbox/releases) 下载 `Rainy75Toolbox-vX.Y.Z-full.exe`，双击运行。
+1. 到 [Releases](https://github.com/INDULGE00/rainy75v2-toolbox/releases) 下载 `Rainy75Toolbox-vX.Y.Z-full.exe`，双击运行；角色素材包 `素材.zip` 也在同一发布页。
 2. 首次启动会把内置组件释放到 `%LOCALAPPDATA%\Rainy75Toolbox\app`（约 5 秒），之后秒开。
 3. 打开「刷机向导」，① 预检通过后勾选 4 项确认，走完 ①→⑥。
 
@@ -96,7 +95,7 @@ firmware/ips/     屏幕固件补丁（C，无 SDK）
 firmware/main/    主控时钟桥补丁
 tools/            构建器、素材生成、定制台后端
 web/              刷机向导、诊断页
-studio/           主题定制台（presets/ 仅为 claude.gif / deepseek.gif 的参考缩略图，素材不内置）
+studio/           主题定制台
 profiles/         字库、按键字形、主题与状态栏配置
 inputs/           原厂编译输入（SHA-256 逐个核对）
 toolbox/          桌面 exe、payload、内置快照
@@ -123,9 +122,10 @@ python toolbox/make_exe.py      # 打包 exe
 
 ## 许可与致谢
 
-- 上游：[xixiaotiam1219-lab/rainy75v2-tft](https://github.com/xixiaotiam1219-lab/rainy75v2-tft)（MIT）
-- 动画素材：[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)
-- 本项目自有代码（`firmware/`、`tools/`、`web/`、`studio/`、`toolbox/`）同样以 MIT 发布，见 [LICENSE](LICENSE)
+- 感谢 [xixiaotiam1219-lab/rainy75v2-tft](https://github.com/xixiaotiam1219-lab/rainy75v2-tft)（MIT）在思路、UI 灵感和项目结构上提供的参考。
+- 动画素材：[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)。
+- `assets/素材.zip` 为角色素材合集，版权归原作者/来源方，不在 MIT 覆盖范围；收到权利人通知后会移除。
+- 本项目自有代码（`firmware/`、`tools/`、`web/`、`studio/`、`toolbox/`）以 MIT 发布，见 [LICENSE](LICENSE)。
 - `vendor/` 下原厂烧录网页版权归原厂，**不在 MIT 覆盖范围**，见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)
 
 固件刷写属于对硬件的不受支持修改，风险自负。

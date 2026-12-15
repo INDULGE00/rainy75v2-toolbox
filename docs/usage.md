@@ -50,9 +50,11 @@
 
 1. 刷完固件等键盘重新亮屏连上电脑后，在工作台 **「02 / DEVICE」** 区域点 **「连接键盘」**。
 2. 在右侧 **「更换缓存动画」** 选择与你刚才编译 IPS `--theme` 对应的 GIF（可以在 `assets/` 或 `build/ips/assets/` 里找）：
-   - 樱花粉：`robot-pink.gif`
+   - 大肥鱼：`robot-pink.gif`
    - 薄荷绿：`robot-mint.gif`
    - 墨水灰：`robot-mono.gif`
+   - KIMI：`robot-kimi.gif`
+   - GLM：`robot-glm.gif`
 3. 勾选 **「确认替换 S1 槽位素材」**，点 **「上传 GIF 到 S1」**。
 4. 传图过程中屏幕弹出一次原厂的 `Downloading` 界面属于正常现象。提示上传完成后，直接低头看一眼键盘屏幕，确认机器人动画正常动起来且底色协调即可。
 
@@ -62,7 +64,7 @@
 
 旧公开示例的 GIF 使用了每帧恢复背景的 `disposal=2`；本次更新改为保留上一帧的 `disposal=1`，同时保持每帧完整覆盖。遇到按键时机器人和边框一起短暂消失，先按下面步骤替换素材：
 
-1. 从最新仓库的 [`assets/`](../assets/) 下载与你当前固件同主题的 `robot-pink.gif`、`robot-mint.gif` 或 `robot-mono.gif`。可以直接下载文件，无需重新构建；不要使用旧 `build/` 里缓存的 GIF。
+1. 从最新仓库的 [`assets/`](../assets/) 下载与你当前固件同主题的 `robot-pink.gif`、`robot-mint.gif`、`robot-mono.gif`、`robot-kimi.gif` 或 `robot-glm.gif`。可以直接下载文件，无需重新构建；不要使用旧 `build/` 里缓存的 GIF。
 2. 关闭其他驱动，用 USB 有线连接；按上面的工作台步骤，把新 GIF 上传到 **S1** 并确认覆盖。
 3. 上传完成后连续按 `W/A/S/D`，再松开观察动画。
 

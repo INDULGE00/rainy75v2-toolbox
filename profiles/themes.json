@@ -1,11 +1,11 @@
 {
   "pink": {
-    "name": "樱花粉",
-    "background": "#fff1f6",
-    "panel": "#fff8e9",
-    "shell": "#f0c1d5",
-    "ink": "#a35479",
-    "accent": "#d58eae"
+    "name": "大肥鱼",
+    "background": "#eaf2fd",
+    "panel": "#f7fbff",
+    "shell": "#a9c6ef",
+    "ink": "#22418c",
+    "accent": "#3f7fd8"
   },
   "mint": {
     "name": "薄荷绿",
@@ -22,5 +22,21 @@
     "shell": "#b7b9b5",
     "ink": "#343b37",
     "accent": "#8c948b"
+  },
+  "kimi": {
+    "name": "KIMI",
+    "background": "#f4f5fa",
+    "panel": "#fefefe",
+    "shell": "#c2bfcf",
+    "ink": "#78748b",
+    "accent": "#726a8e"
+  },
+  "glm": {
+    "name": "GLM",
+    "background": "#ebeef6",
+    "panel": "#ffffff",
+    "shell": "#b0bad0",
+    "ink": "#3a4673",
+    "accent": "#5b6ea0"
   }
 }

@@ -55,7 +55,7 @@ python tools/build.py ips --stock inputs/ips-stock.bin --keys "/path/to/my-keys.
 
 ## 2. 修改主题配色（`profiles/themes.json`）
 
-`profiles/themes.json` 里内置了 `pink`（樱花粉）、`mint`（薄荷绿）、`mono`（墨水灰）三套配色。你可以直接修改这几个 Hex 色值，或者按同样格式新增一套你自己的主题 ID：
+`profiles/themes.json` 里内置了 `pink`（大肥鱼）、`mint`（薄荷绿）、`mono`（墨水灰）、`kimi`（KIMI）、`glm`（GLM）五套配色。你可以直接修改这几个 Hex 色值，或者按同样格式新增一套你自己的主题 ID：
 
 | 字段 | 管屏幕上的哪部分 |
 | --- | --- |
